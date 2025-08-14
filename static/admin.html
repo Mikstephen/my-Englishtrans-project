@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AKWAFLOW Admin Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .sidebar-active { background-color: rgba(59, 130, 246, 0.1); border-right: 3px solid #3b82f6; }
+        .status-badge { padding: 0.25rem 0.5rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 500; }
+        .status-immediate { background-color: #fef2f2; color: #991b1b; }
+        .status-short-term { background-color: #fff7ed; color: #9a3412; }
+        .status-medium-term { background-color: #fefce8; color: #a16207; }
+        .status-long-term { background-color: #f0fdf4; color: #166534; }
+        .status-planning { background-color: #eff6ff; color: #1e40af; }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans">
+    <div class="flex min-h-screen">
+        <!-- Sidebar -->
+        <aside class="w-64 bg-white shadow-lg flex flex-col">
+            <div class="p-6 border-b border-gray-200">
+                <div class="flex items-center">
+                    <img src="/img/companylogo.png" alt="AKWAFLOW" class="h-10 w-40 mr-3">
+                    <div>
+                        <h1 class="text-xl font-bold text-gray-800"></h1>
+                        <p class="text-xs text-gray-500">Admin Dashboard</p>
+                    </div>
+                </div>
+            </div>
+            <nav class="flex-1 p-4 space-y-1">
+                <a href="#dashboard" class="nav-item sidebar-active flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-gray-100 transition-colors">
+                    <i class="fas fa-chart-line mr-3 text-blue-500"></i> Dashboard
+                </a>
+                <a href="#inquiries" class="nav-item flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-gray-100 transition-colors">
+                    <i class="fas fa-envelope mr-3 text-green-500"></i> Inquiries
+                </a>
+                <a href="#blog" class="nav-item flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-gray-100 transition-colors">
+                    <i class="fas fa-blog mr-3 text-indigo-500"></i> Blog Posts
+                </a>
+                <a href="#analytics" class="nav-item flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-gray-100 transition-colors">
+                    <i class="fas fa-chart-bar mr-3 text-purple-500"></i> Analytics
+                </a>
+                <a href="#export" class="nav-item flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-gray-100 transition-colors">
+                    <i class="fas fa-download mr-3 text-orange-500"></i> Export Data
+                </a>
+                <a href="#settings" class="nav-item flex items-center px-4 py-3 text-gray-700 rounded-lg hover:bg-gray-100 transition-colors">
+                    <i class="fas fa-cog mr-3 text-gray-500"></i> Settings
+                </a>
+            </nav>
+            <div class="p-4 border-t border-gray-200">
+                <div class="flex items-center mb-3">
+                    <div class="w-8 h-8 bg-blue-500 rounded-full flex items-center justify-center text-white text-sm font-medium">A</div>
+                    <div class="ml-3">
+                        <p class="text-sm font-medium text-gray-700">Admin User</p>
+                        <p class="text-xs text-gray-500">admin@akwaflow.com</p>
+                    </div>
+                </div>
+                <button class="w-full bg-red-500 hover:bg-red-600 text-white py-2 px-4 rounded-lg transition-colors">
+                    <i class="fas fa-right-from-bracket mr-2"></i>Logout
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 overflow-auto">
+            <!-- Header -->
+            <header class="bg-white shadow-sm border-b border-gray-200 p-6">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <h2 class="text-2xl font-bold text-gray-800">Dashboard Overview</h2>
+                        <p class="text-gray-600">Welcome back! Here's what's happening with your inquiries.</p>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <button id="refreshBtn" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg transition-colors">
+                            <i class="fas fa-rotate-right mr-2"></i>Refresh
+                        </button>
+                        <div class="text-sm text-gray-500">
+                            Last updated: <span id="lastUpdated">Just now</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="p-6">
+                <!-- Dashboard Section -->
+                <div id="dashboard-section" class="section">
+                    <!-- Stats Cards -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm font-medium text-gray-600">Total Inquiries</p>
+                                    <p class="text-3xl font-bold text-gray-900" id="totalInquiries">0</p>
+                                </div>
+                                <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-envelope text-blue-600 text-xl"></i>
+                                </div>
+                            </div>
+                            <div class="mt-4 flex items-center">
+                                <span class="text-green-500 text-sm font-medium">+12%</span>
+                                <span class="text-gray-500 text-sm ml-2">from last month</span>
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm font-medium text-gray-600">This Month</p>
+                                    <p class="text-3xl font-bold text-gray-900" id="monthlyInquiries">0</p>
+                                </div>
+                                <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-calendar text-green-600 text-xl"></i>
+                                </div>
+                            </div>
+                            <div class="mt-4 flex items-center">
+                                <span class="text-green-500 text-sm font-medium">+8%</span>
+                                <span class="text-gray-500 text-sm ml-2">from last month</span>
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm font-medium text-gray-600">Urgent Inquiries</p>
+                                    <p class="text-3xl font-bold text-gray-900" id="urgentInquiries">0</p>
+                                </div>
+                                <div class="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-triangle-exclamation text-red-600 text-xl"></i>
+                                </div>
+                            </div>
+                            <div class="mt-4 flex items-center">
+                                <span class="text-red-500 text-sm font-medium">+3</span>
+                                <span class="text-gray-500 text-sm ml-2">new urgent</span>
+                            </div>
+                        </div>
+
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm font-medium text-gray-600">Response Rate</p>
+                                    <p class="text-3xl font-bold text-gray-900">98%</p>
+                                </div>
+                                <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-chart-line text-purple-600 text-xl"></i>
+                                </div>
+                            </div>
+                            <div class="mt-4 flex items-center">
+                                <span class="text-green-500 text-sm font-medium">+2%</span>
+                                <span class="text-gray-500 text-sm ml-2">improvement</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Charts -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+                            <h3 class="text-lg font-semibold text-gray-800 mb-4">Inquiries Over Time</h3>
+                            <div class="h-64">
+                                <canvas id="inquiriesChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+                            <h3 class="text-lg font-semibold text-gray-800 mb-4">Services Distribution</h3>
+                            <div class="h-64">
+                                <canvas id="servicesChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Blog Section -->
+                <div id="blog-section" class="section hidden">
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Create New Post -->
+                        <div class="lg:col-span-2">
+                            <div class="bg-white rounded-xl shadow-sm border border-gray-200">
+                                <div class="p-6 border-b border-gray-200">
+                                    <h3 class="text-lg font-semibold text-gray-800">Create New Blog Post</h3>
+                                </div>
+                                <form id="blogForm" class="p-6 space-y-4">
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-2">Title</label>
+                                        <input type="text" id="blogTitle" required class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-2">Featured Image</label>
+                                        <input type="file" id="blogImage" accept="image/*" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-2">Category</label>
+                                        <select id="blogCategory" class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                            <option value="engineering">Engineering</option>
+                                            <option value="technology">Technology</option>
+                                            <option value="industry">Industry News</option>
+                                            <option value="company">Company Updates</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-2">Content</label>
+                                        <textarea id="blogContent" rows="10" required class="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"></textarea>
+                                    </div>
+                                    <div class="flex items-center space-x-4">
+                                        <label class="flex items-center">
+                                            <input type="checkbox" id="blogPublished" class="mr-2">
+                                            <span class="text-sm text-gray-700">Publish immediately</span>
+                                        </label>
+                                    </div>
+                                    <div class="flex space-x-3">
+                                        <button type="submit" class="bg-blue-500 hover:bg-blue-600 text-white px-6 py-2 rounded-lg transition-colors">
+                                            <i class="fas fa-save mr-2"></i>Save Post
+                                        </button>
+                                        <button type="button" id="previewBtn" class="bg-gray-500 hover:bg-gray-600 text-white px-6 py-2 rounded-lg transition-colors">
+                                            <i class="fas fa-eye mr-2"></i>Preview
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+
+                        <!-- Recent Posts -->
+                        <div>
+                            <div class="bg-white rounded-xl shadow-sm border border-gray-200">
+                                <div class="p-6 border-b border-gray-200">
+                                    <h3 class="text-lg font-semibold text-gray-800">Recent Posts</h3>
+                                </div>
+                                <div id="recentPosts" class="p-6 space-y-4">
+                                    <div class="border border-gray-200 rounded-lg p-4">
+                                        <h4 class="font-medium text-gray-800 mb-2">Flow Meter Calibration Best Practices</h4>
+                                        <p class="text-sm text-gray-600 mb-2">Published on Jan 15, 2025</p>
+                                        <div class="flex space-x-2">
+                                            <button class="text-blue-600 hover:text-blue-800 text-sm">
+                                                <i class="fas fa-pen-to-square mr-1"></i>Edit
+                                            </button>
+                                            <button class="text-red-600 hover:text-red-800 text-sm">
+                                                <i class="fas fa-trash mr-1"></i>Delete
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="border border-gray-200 rounded-lg p-4">
+                                        <h4 class="font-medium text-gray-800 mb-2">Environmental Monitoring Solutions</h4>
+                                        <p class="text-sm text-gray-600 mb-2">Published on Jan 10, 2025</p>
+                                        <div class="flex space-x-2">
+                                            <button class="text-blue-600 hover:text-blue-800 text-sm">
+                                                <i class="fas fa-pen-to-square mr-1"></i>Edit
+                                            </button>
+                                            <button class="text-red-600 hover:text-red-800 text-sm">
+                                                <i class="fas fa-trash mr-1"></i>Delete
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Inquiries Section -->
+                <div id="inquiries-section" class="section hidden">
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-200">
+                        <div class="p-6 border-b border-gray-200">
+                            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                                <h3 class="text-lg font-semibold text-gray-800">Contact Inquiries</h3>
+                                <div class="flex flex-col md:flex-row gap-3">
+                                    <input type="text" id="search" placeholder="Search inquiries..."
+                                        class="border border-gray-300 rounded-lg px-4 py-2 w-full md:w-64 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                    <select id="urgencyFilter" class="border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                                        <option value="">All Timelines</option>
+                                        <option value="immediate">Immediate</option>
+                                        <option value="short-term">Short-term</option>
+                                        <option value="medium-term">Medium-term</option>
+                                        <option value="long-term">Long-term</option>
+                                        <option value="planning">Planning</option>
+                                    </select>
+                                    <button id="exportBtn" class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg transition-colors">
+                                        <i class="fas fa-download mr-2"></i>Export
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="p-6">
+                            <!-- Loading -->
+                            <div id="loading" class="text-center text-gray-500 py-8">
+                                <div class="animate-spin h-8 w-8 border-4 border-blue-300 border-t-transparent rounded-full mx-auto mb-4"></div>
+                                <p>Loading inquiries...</p>
+                            </div>
+
+                            <!-- Error -->
+                            <div id="error" class="hidden text-center text-red-500 py-8">
+                                <i class="fas fa-triangle-exclamation text-4xl mb-4"></i>
+                                <p class="font-semibold">Failed to load inquiries</p>
+                                <button onclick="loadInquiries()" class="mt-4 bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg transition-colors">
+                                    Try Again
+                                </button>
+                            </div>
+
+                            <!-- Table -->
+                            <div class="hidden" id="table-container">
+                                <div class="overflow-x-auto">
+                                    <table class="w-full">
+                                        <thead>
+                                            <tr class="bg-gray-50 border-b border-gray-200">
+                                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Contact</th>
+                                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Company</th>
+                                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Service</th>
+                                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Timeline</th>
+                                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="inquiries-table" class="bg-white divide-y divide-gray-200"></tbody>
+                                    </table>
+                                </div>
+
+                                <!-- Pagination -->
+                                <div class="flex items-center justify-between mt-6 pt-6 border-t border-gray-200">
+                                    <div class="flex items-center text-sm text-gray-500">
+                                        Showing <span id="showingStart">1</span> to <span id="showingEnd">5</span> of <span id="totalItems">0</span> results
+                                    </div>
+                                    <div class="flex items-center space-x-2">
+                                        <button id="prevPage" class="px-3 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                                            <i class="fas fa-chevron-left"></i>
+                                        </button>
+                                        <span id="pageInfo" class="px-3 py-2 text-sm font-medium text-gray-700"></span>
+                                        <button id="nextPage" class="px-3 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-500 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                                            <i class="fas fa-chevron-right"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal for viewing inquiry details -->
+    <div id="inquiryModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-xl shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+            <div class="p-6 border-b border-gray-200">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-xl font-semibold text-gray-800">Inquiry Details</h3>
+                    <button id="closeModal" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="modalContent" class="p-6"></div>
+        </div>
+    </div>
+
+    <script>
+        let inquiries = [];
+        let filteredInquiries = [];
+        let currentPage = 1;
+        const itemsPerPage = 10;
+        let inquiriesChart, servicesChart;
+
+        // DOM elements
+        const loading = document.getElementById('loading');
+        const error = document.getElementById('error');
+        const tableContainer = document.getElementById('table-container');
+        const tableBody = document.getElementById('inquiries-table');
+        const searchInput = document.getElementById('search');
+        const urgencyFilter = document.getElementById('urgencyFilter');
+        const prevPageBtn = document.getElementById('prevPage');
+        const nextPageBtn = document.getElementById('nextPage');
+        const pageInfo = document.getElementById('pageInfo');
+        const modal = document.getElementById('inquiryModal');
+        const modalContent = document.getElementById('modalContent');
+        const closeModal = document.getElementById('closeModal');
+
+        // Navigation
+        document.querySelectorAll('.nav-item').forEach(item => {
+            item.addEventListener('click', (e) => {
+                e.preventDefault();
+                const target = e.currentTarget.getAttribute('href').substring(1);
+                showSection(target);
+                
+                // Update active nav item
+                document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('sidebar-active'));
+                e.currentTarget.classList.add('sidebar-active');
+            });
+        });
+
+        function showSection(sectionName) {
+            document.querySelectorAll('.section').forEach(section => section.classList.add('hidden'));
+            const targetSection = document.getElementById(sectionName + '-section');
+            if (targetSection) {
+                targetSection.classList.remove('hidden');
+            }
+        }
+
+        async function loadInquiries() {
+            try {
+                loading.classList.remove('hidden');
+                error.classList.add('hidden');
+                tableContainer.classList.add('hidden');
+                
+                const response = await fetch('/admin/inquiries');
+                if (!response.ok) throw new Error('Network error');
+
+                inquiries = await response.json();
+                filteredInquiries = inquiries;
+                
+                updateStats();
+                updateCharts();
+                renderTable();
+                updateLastUpdated();
+                
+                loading.classList.add('hidden');
+                tableContainer.classList.remove('hidden');
+            } catch (err) {
+                loading.classList.add('hidden');
+                error.classList.remove('hidden');
+            }
+        }
+
+        function updateStats() {
+            const now = new Date();
+            const thisMonth = inquiries.filter(inquiry => {
+                const inquiryDate = new Date(inquiry.created_at);
+                return inquiryDate.getMonth() === now.getMonth() && inquiryDate.getFullYear() === now.getFullYear();
+            });
+            const urgent = inquiries.filter(inquiry => inquiry.urgency === 'immediate');
+
+            document.getElementById('totalInquiries').textContent = inquiries.length;
+            document.getElementById('monthlyInquiries').textContent = thisMonth.length;
+            document.getElementById('urgentInquiries').textContent = urgent.length;
+        }
+
+        function updateCharts() {
+            // Inquiries over time chart
+            const ctx1 = document.getElementById('inquiriesChart').getContext('2d');
+            if (inquiriesChart) inquiriesChart.destroy();
+            
+            const last7Days = Array.from({length: 7}, (_, i) => {
+                const date = new Date();
+                date.setDate(date.getDate() - (6 - i));
+                return date.toISOString().split('T')[0];
+            });
+            
+            const dailyCounts = last7Days.map(date => {
+                return inquiries.filter(inquiry => String(inquiry.created_at).startsWith(date)).length;
+            });
+
+            inquiriesChart = new Chart(ctx1, {
+                type: 'line',
+                data: {
+                    labels: last7Days.map(date => new Date(date).toLocaleDateString('en-US', {weekday: 'short'})),
+                    datasets: [{
+                        label: 'Inquiries',
+                        data: dailyCounts,
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { stepSize: 1 }
+                        }
+                    }
+                }
+            });
+
+            // Services distribution chart
+            const ctx2 = document.getElementById('servicesChart').getContext('2d');
+            if (servicesChart) servicesChart.destroy();
+            
+            const serviceCounts = {};
+            inquiries.forEach(inquiry => {
+                const key = inquiry.service || 'Unknown';
+                serviceCounts[key] = (serviceCounts[key] || 0) + 1;
+            });
+
+            servicesChart = new Chart(ctx2, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(serviceCounts),
+                    datasets: [{
+                        data: Object.values(serviceCounts),
+                        backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+        }
+
+        function renderTable() {
+            const startIndex = (currentPage - 1) * itemsPerPage;
+            const paginatedData = filteredInquiries.slice(startIndex, startIndex + itemsPerPage);
+
+            tableBody.innerHTML = paginatedData.map(inquiry => {
+                const urgencyKey = (inquiry.urgency || 'planning');
+                const statusClass = `status-${urgencyKey}`;
+                return `
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4">
+                            <div>
+                                <div class="text-sm font-medium text-gray-900">${inquiry.name}</div>
+                                <div class="text-sm text-gray-500">${inquiry.email}</div>
+                                ${inquiry.phone ? `<div class="text-sm text-gray-500">${inquiry.phone}</div>` : ''}
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 text-sm text-gray-900">${inquiry.company || 'N/A'}</td>
+                        <td class="px-6 py-4 text-sm text-gray-900">${inquiry.service || 'N/A'}</td>
+                        <td class="px-6 py-4">
+                            <span class="status-badge ${statusClass}">${urgencyKey.replace('-', ' ')}</span>
+                        </td>
+                        <td class="px-6 py-4 text-sm text-gray-500">${new Date(inquiry.created_at).toLocaleDateString()}</td>
+                        <td class="px-6 py-4 text-sm font-medium">
+                            <button onclick="viewInquiry(${inquiry.id})" class="text-blue-600 hover:text-blue-900 mr-3">
+                                <i class="fas fa-eye"></i> View
+                            </button>
+                            <a href="mailto:${inquiry.email}" class="text-green-600 hover:text-green-900">
+                                <i class="fas fa-reply"></i> Reply
+                            </a>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            // Update pagination info
+            const totalPages = Math.ceil(filteredInquiries.length / itemsPerPage) || 1;
+            const showingStart = filteredInquiries.length === 0 ? 0 : startIndex + 1;
+            const showingEnd = Math.min(startIndex + itemsPerPage, filteredInquiries.length);
+            
+            document.getElementById('showingStart').textContent = showingStart;
+            document.getElementById('showingEnd').textContent = showingEnd;
+            document.getElementById('totalItems').textContent = filteredInquiries.length;
+            pageInfo.textContent = `Page ${currentPage} of ${totalPages}`;
+            
+            prevPageBtn.disabled = currentPage === 1;
+            nextPageBtn.disabled = currentPage >= totalPages;
+        }
+
+        function viewInquiry(id) {
+            const inquiry = inquiries.find(i => i.id === id);
+            if (!inquiry) return;
+
+            modalContent.innerHTML = `
+                <div class="space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Name</label>
+                            <p class="mt-1 text-sm text-gray-900">${inquiry.name}</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Email</label>
+                            <p class="mt-1 text-sm text-gray-900">${inquiry.email}</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Phone</label>
+                            <p class="mt-1 text-sm text-gray-900">${inquiry.phone || 'N/A'}</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Company</label>
+                            <p class="mt-1 text-sm text-gray-900">${inquiry.company || 'N/A'}</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Service</label>
+                            <p class="mt-1 text-sm text-gray-900">${inquiry.service || 'N/A'}</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700">Timeline</label>
+                            <p class="mt-1 text-sm text-gray-900">${(inquiry.urgency || 'planning').replace('-', ' ')}</p>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Message</label>
+                        <p class="mt-1 text-sm text-gray-900 bg-gray-50 p-3 rounded-lg">${inquiry.message || ''}</p>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Newsletter Subscription</label>
+                        <p class="mt-1 text-sm text-gray-900">${inquiry.newsletter ? 'Yes' : 'No'}</p>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Submitted</label>
+                        <p class="mt-1 text-sm text-gray-900">${new Date(inquiry.created_at).toLocaleString()}</p>
+                    </div>
+                    <div class="flex space-x-3 pt-4">
+                        <a href="mailto:${inquiry.email}" class="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg transition-colors">
+                            <i class="fas fa-reply mr-2"></i>Reply via Email
+                        </a>
+                        ${inquiry.phone ? `<a href="tel:${inquiry.phone}" class="bg-green-500 hover:bg-green-600 text-white px-4 py-2 rounded-lg transition-colors"><i class="fas fa-phone mr-2"></i>Call</a>` : ''}
+                    </div>
+                </div>
+            `;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function applyFilters() {
+            const searchValue = (searchInput.value || '').toLowerCase();
+            const urgencyValue = urgencyFilter.value;
+
+            filteredInquiries = inquiries.filter(inquiry => {
+                const matchesSearch = (inquiry.name || '').toLowerCase().includes(searchValue) ||
+                                      (inquiry.email || '').toLowerCase().includes(searchValue) ||
+                                      (inquiry.service || '').toLowerCase().includes(searchValue) ||
+                                      ((inquiry.company || '') && inquiry.company.toLowerCase().includes(searchValue));
+                const matchesUrgency = urgencyValue ? inquiry.urgency === urgencyValue : true;
+                return matchesSearch && matchesUrgency;
+            });
+
+            currentPage = 1;
+            renderTable();
+        }
+
+        function exportData() {
+            const header = 'Name,Email,Phone,Company,Service,Timeline,Message,Newsletter,Date';
+            const rows = filteredInquiries.map(inquiry => {
+                const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+                return [
+                    q(inquiry.name),
+                    q(inquiry.email),
+                    q(inquiry.phone || ''),
+                    q(inquiry.company || ''),
+                    q(inquiry.service || ''),
+                    q(inquiry.urgency || ''),
+                    q(inquiry.message || ''),
+                    q(inquiry.newsletter ? 'Yes' : 'No'),
+                    q(new Date(inquiry.created_at).toLocaleString())
+                ].join(',');
+            });
+            const csvContent = 'data:text/csv;charset=utf-8,' + [header, ...rows].join('\n');
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement('a');
+            link.setAttribute('href', encodedUri);
+            link.setAttribute('download', `akwaflow_inquiries_${new Date().toISOString().split('T')[0]}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Event listeners
+        searchInput.addEventListener('input', applyFilters);
+        urgencyFilter.addEventListener('change', applyFilters);
+        prevPageBtn.addEventListener('click', () => { currentPage--; renderTable(); });
+        nextPageBtn.addEventListener('click', () => { currentPage++; renderTable(); });
+        closeModal.addEventListener('click', () => {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        });
+        document.getElementById('exportBtn').addEventListener('click', exportData);
+        document.getElementById('refreshBtn').addEventListener('click', () => { loadInquiries(); });
+
+        // Close modal on outside click
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        });
+
+        // Update last updated time
+        function updateLastUpdated() {
+            document.getElementById('lastUpdated').textContent = new Date().toLocaleTimeString();
+        }
+
+        // Blog functionality
+        document.getElementById('blogForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const title = document.getElementById('blogTitle').value;
+            const content = document.getElementById('blogContent').value;
+            const category = document.getElementById('blogCategory').value;
+            const published = document.getElementById('blogPublished').checked;
+            const imageFile = document.getElementById('blogImage').files[0];
+            
+            // Simulate saving blog post
+            alert(`Blog post "${title}" ${published ? 'published' : 'saved as draft'} successfully!`);
+            
+            // Reset form
+            this.reset();
+        });
+        
+        document.getElementById('previewBtn').addEventListener('click', function() {
+            const title = document.getElementById('blogTitle').value;
+            const content = document.getElementById('blogContent').value;
+            
+            if (!title || !content) {
+                alert('Please fill in title and content to preview.');
+                return;
+            }
+            
+            // Open preview in new window
+            const previewWindow = window.open('', '_blank', 'width=800,height=600');
+            previewWindow.document.write(`
+                <html>
+                    <head>
+                        <title>Preview: ${title}</title>
+                        <style>
+                            body { font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; }
+                            h1 { color: #333; border-bottom: 2px solid #3b82f6; padding-bottom: 10px; }
+                            .content { line-height: 1.6; white-space: pre-wrap; }
+                        </style>
+                    </head>
+                    <body>
+                        <h1>${title}</h1>
+                        <div class="content">${content}</div>
+                    </body>
+                </html>
+            `);
+        });
+
+        // Initialize
+        loadInquiries();
+        setInterval(updateLastUpdated, 60000); // Update every minute
+    </script>
+</body>
+</html>
